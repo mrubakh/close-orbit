@@ -1,0 +1,31 @@
+export type Ring = 0 | 1 | 2;
+
+export const RINGS: { name: string; short: string; days: number; help: string }[] = [
+  { name: 'Inner circle', short: 'Inner', days: 7, help: 'Every week' },
+  { name: 'Close', short: 'Close', days: 30, help: 'Every month' },
+  { name: 'Keep in touch', short: 'Wider', days: 90, help: 'Every few months' },
+];
+
+export type Channel = 'text' | 'whatsapp' | 'email' | 'call';
+export type LogEntry = { at: string; channel: Channel | 'in-person' | 'imported'; note?: string };
+
+export type Person = {
+  id: string;
+  name: string;
+  ring: Ring;
+  /** Optional custom cadence in days, overrides the ring default. */
+  everyDays?: number;
+  phone?: string;
+  email?: string;
+  preferred?: Channel;
+  birthday?: string; // MM-DD or YYYY-MM-DD
+  notes: string[];
+  gifts: string[];
+  log: LogEntry[];
+  createdAt: string;
+  snoozedUntil?: string;
+  sample?: boolean;
+  color: string;
+};
+
+export type Settings = { onboarded: boolean; nudgeHour: number; nudgesOn: boolean; myName?: string };

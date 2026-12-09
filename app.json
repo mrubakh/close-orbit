@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Close Orbit",
+    "slug": "close-orbit",
+    "scheme": "closeorbit",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.closeorbit",
+      "infoPlist": {
+        "NSContactsUsageDescription": "Close Orbit lets you pick the people you want to stay close to. Contacts stay on your device."
+      }
+    },
+    "android": {
+      "package": "app.closeorbit",
+      "adaptiveIcon": {
+        "backgroundColor": "#231F5C",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": ["READ_CONTACTS"],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "Close Orbit",
+      "shortName": "Close Orbit",
+      "description": "Stay close to the people who matter. A calm, private way to keep in touch with family and close friends.",
+      "themeColor": "#231F5C",
+      "backgroundColor": "#F6F4FF"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      ["expo-contacts", { "contactsPermission": "Close Orbit lets you pick the people you want to stay close to. Contacts stay on your device." }],
+      "expo-notifications"
+    ]
+  }
+}
