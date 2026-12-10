@@ -90,7 +90,7 @@ export default function Settings() {
           <Text style={type.h2}>Sample people</Text>
           {samples > 0 ? (
             <>
-              <Text style={type.dim}>You have {samples} sample people to play with. Remove them once you've added your own.</Text>
+              <Text style={type.dim}>You have {samples} sample people to play with. They disappear on their own when you add your first real person.</Text>
               <Button kind="secondary" label="Remove sample people" onPress={() => { removeSamples(); if (people.length === samples) router.replace('/welcome'); }} />
             </>
           ) : (
