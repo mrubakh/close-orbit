@@ -154,13 +154,13 @@ function RingAndCadence({ p }: { p: Person }) {
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {RINGS.map((r, i) => (
-          <Chip key={r.name} label={r.name} color={RING_COLORS[i]} selected={p.ring === i} onPress={() => updatePerson(p.id, { ring: i as Ring, everyDays: undefined })} />
+          <Chip key={r.name} label={r.name} color={RING_COLORS[i]} selected={p.ring === i} onPress={() => updatePerson(p.id, { ring: i as Ring, everyDays: undefined, fromScan: false })} />
         ))}
       </View>
       <Text style={type.dim}>Remind me to reach out every…</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {CADENCES.map((d) => (
-          <Chip key={d} label={d < 30 ? `${d / 7 === 1 ? '1 week' : `${d / 7} weeks`}` : d === 30 ? '1 month' : `${d / 30} months`} selected={every === d} onPress={() => updatePerson(p.id, { everyDays: d === RINGS[p.ring].days ? undefined : d })} />
+          <Chip key={d} label={d < 30 ? `${d / 7 === 1 ? '1 week' : `${d / 7} weeks`}` : d === 30 ? '1 month' : `${d / 30} months`} selected={every === d} onPress={() => updatePerson(p.id, { everyDays: d === RINGS[p.ring].days ? undefined : d, fromScan: false })} />
         ))}
       </View>
     </View>

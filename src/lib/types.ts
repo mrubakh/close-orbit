@@ -27,6 +27,8 @@ export type Person = {
   createdAt: string;
   snoozedUntil?: string;
   sample?: boolean;
+  /** Ring and reminder came from a Mac scan; a re-import may update them until you change them yourself. */
+  fromScan?: boolean;
   color: string;
 };
 
