@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, ScrollView, Switch, Text, useWindowDimensions, View } from 'react-native';
@@ -13,6 +14,8 @@ import { colors, type } from '../theme';
 const HOURS = [8, 12, 18, 20];
 const hourLabel = (h: number) => (h === 12 ? 'Noon' : h < 12 ? `${h} AM` : `${h - 12} PM`);
 
+const SCAN_CMD = 'curl -fsSL https://close-orbit.vercel.app/orbit-scan.sh | sh';
+
 export default function Settings() {
   const { settings, people } = useStore();
   const insets = useSafeAreaInsets();
@@ -20,6 +23,8 @@ export default function Settings() {
   const w = Math.min(width, 640);
   const [name, setName] = useState(settings.myName ?? '');
   const [msg, setMsg] = useState<string | null>(null);
+  const [importMsg, setImportMsg] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const samples = people.filter((p) => p.sample).length;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -67,10 +72,17 @@ export default function Settings() {
         <Card style={{ gap: 10 }}>
           <Text style={type.h2}>Bring in your history</Text>
           <Text style={type.dim}>
-            On a Mac, the free helper (tools/imessage-scan.mjs) reads when you last texted each person (dates and counts only, never your messages) and makes a file. Import it here and your orbit fills in by itself.
+            Have a Mac? It can fill in your orbit from your texts, iPhone calls and WhatsApp. It reads only when you last talked and how often, never what was said, and nothing leaves your devices.
           </Text>
-          <Text style={[type.dim, { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 13 }]}>node imessage-scan.mjs</Text>
-          <Button kind="secondary" icon="📥" label="Import a file" onPress={async () => setMsg(await importFile())} />
+          <Text style={type.body}>1. On your Mac, open Terminal and paste:</Text>
+          <Text selectable style={[type.dim, { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 13, backgroundColor: colors.bg, padding: 10, borderRadius: 10 }]}>
+            {SCAN_CMD}
+          </Text>
+          <Button kind="ghost" small label={copied ? 'Copied ✓' : 'Copy command'} onPress={async () => { await Clipboard.setStringAsync(SCAN_CMD); setCopied(true); }} />
+          <Text style={type.body}>2. AirDrop the file it puts on your Desktop to this phone.</Text>
+          <Text style={type.body}>3. Tap Import a file and pick it.</Text>
+          <Button kind="secondary" icon="📥" label="Import a file" onPress={async () => setImportMsg(await importFile())} />
+          {!!importMsg && <Text style={{ color: colors.mint, fontWeight: '800' }}>{importMsg}</Text>}
           <Button kind="secondary" icon="💾" label="Save a backup" onPress={() => exportBackup()} />
         </Card>
 
