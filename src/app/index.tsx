@@ -8,7 +8,7 @@ import { Orbit } from '../components/Orbit';
 import { Avatar, Button, Card } from '../components/ui';
 import { daysSince, dueList, health, humanDays, nextBirthday } from '../lib/cadence';
 import { draftsFor } from '../lib/drafts';
-import { CHANNEL_META, reachOut } from '../lib/reach';
+import { bestChannel, CHANNEL_META, reachNote, reachOut } from '../lib/reach';
 import { logContact, snooze, useStore } from '../lib/store';
 import { Person, RINGS } from '../lib/types';
 import { colors, radius, RING_COLORS, shadow, type } from '../theme';
@@ -136,16 +136,18 @@ export default function Home() {
 function DueCard({ p }: { p: Person }) {
   const [seed, setSeed] = useState(0);
   const [done, setDone] = useState(false);
+  const [note, setNote] = useState<string>();
   // Each person starts from a different template so the list doesn't repeat itself.
   const base = [...p.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % 7;
   const drafts = draftsFor(p, base + seed);
   const draft = drafts[seed % drafts.length];
-  const ch = p.preferred && (p.preferred === 'email' ? p.email : p.phone) ? p.preferred : p.phone ? 'text' : p.email ? 'email' : undefined;
+  const ch = bestChannel(p);
   const h = health(p);
   if (done) {
     return (
       <Card style={{ marginBottom: 12, alignItems: 'center' }}>
         <Text style={[type.h2, { color: colors.mint }]}>✓ {p.name.split(' ')[0]} is back in close orbit</Text>
+        {!!note && <Text style={[type.dim, { marginTop: 4, textAlign: 'center' }]}>{note}</Text>}
       </Card>
     );
   }
@@ -172,7 +174,9 @@ function DueCard({ p }: { p: Person }) {
             label={CHANNEL_META[ch].label}
             style={{ flex: 1.4, paddingHorizontal: 10 }}
             onPress={async () => {
-              if (await reachOut(p, ch, draft)) setDone(true);
+              const r = await reachOut(p, ch, draft);
+              setNote(r.ok && !r.copied ? undefined : reachNote(ch, r));
+              if (r.ok) setDone(true);
             }}
           />
         ) : null}
@@ -182,12 +186,13 @@ function DueCard({ p }: { p: Person }) {
           label="We talked"
           style={{ flex: 1, paddingHorizontal: 10 }}
           onPress={() => {
-            logContact(p.id, p.preferred ?? 'text');
+            logContact(p.id, ch ?? 'text');
             setDone(true);
           }}
         />
         <Button small kind="ghost" label="Not now" style={{ flex: 0.9, paddingHorizontal: 8 }} onPress={() => snooze(p.id, 3)} />
       </View>
+      {!!note && <Text style={[type.dim, { marginTop: 8 }]}>{note}</Text>}
     </Card>
   );
 }
