@@ -7,6 +7,7 @@ import { Field } from '../../components/Field';
 import { Avatar, BackButton, Button, Card, Chip } from '../../components/ui';
 import { cadenceDays, daysSince, health, humanDays, nextBirthday } from '../../lib/cadence';
 import { draftsFor, GIFT_STARTERS } from '../../lib/drafts';
+import { dayOf, rhythm } from '../../lib/scan';
 import { available, CHANNEL_META, messengerName, reachNote, reachOut } from '../../lib/reach';
 import { logContact, removePerson, snooze, updatePerson, useStore } from '../../lib/store';
 import { Channel, LogEntry, Person, Ring, RINGS } from '../../lib/types';
@@ -61,6 +62,9 @@ function Header({ p }: { p: Person }) {
   const b = nextBirthday(p);
   const status = { good: { t: 'In close orbit', c: colors.mint }, due: { t: 'Due for a hello', c: colors.amber }, drifting: { t: 'Drifting away', c: colors.coral } }[h];
   const last = p.log.length ? `Last talked ${humanDays(daysSince(p))}` : 'No catch-ups logged yet';
+  const yearAgo = Date.now() - 365 * 86400000;
+  const gap = rhythm(p.log.filter((l) => Date.parse(l.at) > yearAgo).map((l) => dayOf(l.at)));
+  const usually = gap === undefined ? '' : gap <= 2 ? ' · Usually every day or two' : gap < 14 ? ` · Usually every ${Math.round(gap)} days` : gap < 45 ? ` · Usually every ${Math.round(gap / 7)} weeks` : ` · Usually every ${Math.round(gap / 30)} months`;
   return (
     <View style={{ alignItems: 'center', gap: 8 }}>
       <Avatar name={p.name} color={p.color} size={84} />
@@ -75,6 +79,7 @@ function Header({ p }: { p: Person }) {
       </View>
       <Text style={type.dim}>
         {last}
+        {usually}
         {b ? ` · 🎂 ${b.inDays === 0 ? 'Birthday today!' : `Birthday in ${b.inDays} ${b.inDays === 1 ? 'day' : 'days'}`}` : ''}
       </Text>
     </View>
