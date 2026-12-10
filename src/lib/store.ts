@@ -64,7 +64,9 @@ export function addPerson(input: Partial<Person> & { name: string; ring: Ring })
     color: colorFor(input.name),
     ...input,
   };
-  state = { ...state, people: [...state.people, p] };
+  // The sample people are only for looking around: the first real person replaces them.
+  const keep = p.sample ? state.people : state.people.filter((x) => !x.sample);
+  state = { ...state, people: [...keep, p] };
   emit();
   return p;
 }
