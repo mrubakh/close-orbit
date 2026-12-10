@@ -113,7 +113,7 @@ export function addSamples() {
     { name: 'Adam', ring: 0, phone: '+1 555 0103', preferred: 'text', notes: ['Training for a half marathon', 'Had the idea for this app'], log: [{ at: ago(11), channel: 'text' }] },
     { name: 'Jess', ring: 1, phone: '+1 555 0104', preferred: 'whatsapp', notes: ['New job at a design studio', 'Moved to Brooklyn'], gifts: ['Plant for the new place'], birthday: bday(26), log: [{ at: ago(48), channel: 'whatsapp' }] },
     { name: 'Sam (college a cappella)', ring: 1, phone: '+1 555 0105', preferred: 'text', notes: ['New puppy named Biscuit', 'Still sings in a choir'], log: [{ at: ago(21), channel: 'text' }] },
-    { name: 'Uncle Dima', ring: 1, phone: '+1 555 0106', preferred: 'call', notes: ['Recovering from back surgery'], log: [{ at: ago(37), channel: 'call' }] },
+    { name: 'Uncle Dima', ring: 1, phone: '+1 555 0106', preferred: 'call', notes: ['Had back surgery in the fall'], log: [{ at: ago(37), channel: 'call' }] },
     { name: 'Priya', ring: 2, email: 'priya@example.com', preferred: 'email', notes: ['Moved to London', 'Writing a book'], log: [{ at: ago(130), channel: 'email' }] },
     { name: 'Coach Mike', ring: 2, phone: '+1 555 0108', preferred: 'text', notes: ['Ran Western States'], log: [{ at: ago(40), channel: 'text' }] },
     { name: 'Lena', ring: 2, phone: '+1 555 0109', preferred: 'whatsapp', notes: ['Had a baby girl'], gifts: ['Board book set'], log: [{ at: ago(75), channel: 'whatsapp' }] },

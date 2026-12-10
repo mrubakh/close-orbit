@@ -1,8 +1,11 @@
 import { daysSince, nextBirthday } from './cadence';
 import type { Person } from './types';
 
+const TITLES = ['uncle', 'aunt', 'auntie', 'grandma', 'grandpa', 'coach', 'cousin', 'dr', 'dr.', 'tia', 'tio'];
+
 function first(name: string) {
-  return name.replace(/\(.*\)/, '').trim().split(' ')[0];
+  const words = name.replace(/\(.*\)/, '').trim().split(/\s+/);
+  return TITLES.includes(words[0].toLowerCase()) && words[1] ? `${words[0]} ${words[1]}` : words[0];
 }
 
 function pick<T>(arr: T[], seed: number): T {

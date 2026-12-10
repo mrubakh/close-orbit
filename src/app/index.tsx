@@ -136,7 +136,10 @@ export default function Home() {
 function DueCard({ p }: { p: Person }) {
   const [seed, setSeed] = useState(0);
   const [done, setDone] = useState(false);
-  const draft = draftsFor(p, seed)[0];
+  // Each person starts from a different template so the list doesn't repeat itself.
+  const base = [...p.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % 7;
+  const drafts = draftsFor(p, base + seed);
+  const draft = drafts[seed % drafts.length];
   const ch = p.preferred && (p.preferred === 'email' ? p.email : p.phone) ? p.preferred : p.phone ? 'text' : p.email ? 'email' : undefined;
   const h = health(p);
   if (done) {
@@ -165,8 +168,9 @@ function DueCard({ p }: { p: Person }) {
         {ch ? (
           <Button
             small
-            label={`${CHANNEL_META[ch].icon} ${CHANNEL_META[ch].label}`}
-            style={{ flex: 1.4 }}
+            icon={CHANNEL_META[ch].icon}
+            label={CHANNEL_META[ch].label}
+            style={{ flex: 1.4, paddingHorizontal: 10 }}
             onPress={async () => {
               if (await reachOut(p, ch, draft)) setDone(true);
             }}
@@ -175,14 +179,14 @@ function DueCard({ p }: { p: Person }) {
         <Button
           small
           kind="secondary"
-          label="✓ Done"
-          style={{ flex: 1 }}
+          label="We talked"
+          style={{ flex: 1, paddingHorizontal: 10 }}
           onPress={() => {
-            logContact(p.id, 'in-person');
+            logContact(p.id, p.preferred ?? 'text');
             setDone(true);
           }}
         />
-        <Button small kind="ghost" label="Later" style={{ flex: 0.8 }} onPress={() => snooze(p.id, 3)} />
+        <Button small kind="ghost" label="Not now" style={{ flex: 0.9, paddingHorizontal: 8 }} onPress={() => snooze(p.id, 3)} />
       </View>
     </Card>
   );
