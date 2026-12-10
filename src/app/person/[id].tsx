@@ -7,12 +7,12 @@ import { Field } from '../../components/Field';
 import { Avatar, BackButton, Button, Card, Chip } from '../../components/ui';
 import { cadenceDays, daysSince, health, humanDays, nextBirthday } from '../../lib/cadence';
 import { draftsFor, GIFT_STARTERS } from '../../lib/drafts';
-import { available, CHANNEL_META, reachOut } from '../../lib/reach';
+import { available, CHANNEL_META, messengerName, reachNote, reachOut } from '../../lib/reach';
 import { logContact, removePerson, snooze, updatePerson, useStore } from '../../lib/store';
 import { Channel, LogEntry, Person, Ring, RINGS } from '../../lib/types';
 import { colors, radius, RING_COLORS, type } from '../../theme';
 
-const LOG_LABEL: Record<LogEntry['channel'], string> = { text: '💬 Texted', whatsapp: '🟢 WhatsApp', email: '✉️ Emailed', call: '📞 Called', 'in-person': '🤝 Saw them', imported: '📥 Imported' };
+const LOG_LABEL: Record<LogEntry['channel'], string> = { text: '💬 Texted', whatsapp: '🟢 WhatsApp', messenger: '🔵 Messenger', signal: '🔒 Signal', email: '✉️ Emailed', call: '📞 Called', 'in-person': '🤝 Saw them', imported: '📥 Imported' };
 const CADENCES = [7, 14, 30, 60, 90, 180];
 
 export default function PersonScreen() {
@@ -118,11 +118,11 @@ function ReachOut({ p }: { p: Person }) {
       {ordered.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {ordered.map((c, k) => (
-            <Button key={c} small kind={k === 0 ? 'primary' : 'secondary'} icon={CHANNEL_META[c].icon} label={CHANNEL_META[c].label} onPress={() => reachOut(p, c, msg).then((ok) => ok && setDone('Opened. Logged as a catch-up.'))} />
+            <Button key={c} small kind={k === 0 ? 'primary' : 'secondary'} icon={CHANNEL_META[c].icon} label={CHANNEL_META[c].label} onPress={() => reachOut(p, c, msg).then((r) => setDone(reachNote(c, r)))} />
           ))}
         </View>
       ) : (
-        <Text style={type.dim}>Add a phone number or email below and these become one-tap buttons. Until then, copy the message into any app.</Text>
+        <Text style={type.dim}>Add a phone number, email or Messenger name below and these become one-tap buttons. Until then, copy the message into any app.</Text>
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Button small kind="ghost" label="✓ We talked" onPress={() => mark(p.preferred ?? 'text', 'Logged. Nice work!')} />
@@ -203,16 +203,18 @@ function Details({ p }: { p: Person }) {
   const [name, setName] = useState(p.name);
   const [phone, setPhone] = useState(p.phone ?? '');
   const [email, setEmail] = useState(p.email ?? '');
+  const [messenger, setMessenger] = useState(p.messenger ?? '');
   const [birthday, setBirthday] = useState(p.birthday ?? '');
   const [saved, setSaved] = useState(false);
   const bOk = !birthday || /^(\d{4}-)?\d{2}-\d{2}$/.test(birthday.trim());
-  const dirty = name !== p.name || phone !== (p.phone ?? '') || email !== (p.email ?? '') || birthday !== (p.birthday ?? '');
-  const chans = available({ ...p, phone, email });
+  const dirty = name !== p.name || phone !== (p.phone ?? '') || email !== (p.email ?? '') || messenger !== (p.messenger ?? '') || birthday !== (p.birthday ?? '');
+  const chans = available({ phone, email, messenger });
   return (
     <View>
       <Field label="Name" value={name} onChange={setName} />
       <Field label="Phone" value={phone} onChange={setPhone} keyboard="phone-pad" placeholder="+1 555 123 4567" />
       <Field label="Email" value={email} onChange={setEmail} keyboard="email-address" placeholder="name@example.com" />
+      <Field label="Messenger username" value={messenger} onChange={setMessenger} keyboard="url" placeholder="e.g. jess.kim (from m.me/jess.kim)" />
       <Field label="Birthday (MM-DD, year optional)" value={birthday} onChange={setBirthday} keyboard="numbers-and-punctuation" placeholder="04-27 or 1990-04-27" />
       {!bOk && <Text style={{ color: colors.coral, marginTop: 6 }}>Use MM-DD, like 04-27.</Text>}
       {chans.length > 1 && (
@@ -230,7 +232,8 @@ function Details({ p }: { p: Person }) {
         label={saved && !dirty ? 'Saved ✓' : 'Save details'}
         disabled={!dirty || !bOk || !name.trim()}
         onPress={() => {
-          updatePerson(p.id, { name: name.trim(), phone: phone.trim() || undefined, email: email.trim() || undefined, birthday: birthday.trim() || undefined });
+          updatePerson(p.id, { name: name.trim(), phone: phone.trim() || undefined, email: email.trim() || undefined, messenger: messengerName(messenger) || undefined, birthday: birthday.trim() || undefined });
+          setMessenger(messengerName(messenger));
           setSaved(true);
         }}
       />

@@ -6,7 +6,7 @@ export const RINGS: { name: string; short: string; days: number; help: string }[
   { name: 'Keep in touch', short: 'Wider', days: 90, help: 'Every few months' },
 ];
 
-export type Channel = 'text' | 'whatsapp' | 'email' | 'call';
+export type Channel = 'text' | 'whatsapp' | 'messenger' | 'signal' | 'email' | 'call';
 export type LogEntry = { at: string; channel: Channel | 'in-person' | 'imported'; note?: string };
 
 export type Person = {
@@ -17,6 +17,8 @@ export type Person = {
   everyDays?: number;
   phone?: string;
   email?: string;
+  /** Facebook Messenger username, as in m.me/<username>. */
+  messenger?: string;
   preferred?: Channel;
   birthday?: string; // MM-DD or YYYY-MM-DD
   notes: string[];

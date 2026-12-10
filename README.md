@@ -11,7 +11,8 @@ Stay close to the people who matter. Close Orbit shows your family and close fri
 - **Coming up.** Birthdays in the next 30 days, with your saved gift ideas.
 - **One gentle daily nudge** at a time you pick (phone app).
 - **Add people fast.** From phone contacts (tap to cycle rings), by name, or try it with sample people.
-- **Mac Messages import.** `tools/imessage-scan.mjs` reads your local Messages database and writes only dates and counts per person (never message text). Import the file in Settings and your orbit fills in.
+- **Reach out anywhere.** One tap opens Text, WhatsApp or Email with the draft filled in; Messenger and Signal copy the draft and open the chat (neither allows prefilled text for personal chats).
+- **Mac history import.** `public/orbit-scan.sh` reads Messages, the iPhone call history synced to the Mac, WhatsApp for Mac and Contacts, and writes only dates and counts per person (never message text). Import the file in Settings and your orbit fills in.
 - **Private by design.** No account, no server. Everything is stored on the device. Backups are a JSON file you save yourself.
 
 Idea credit: Adam. Plan and challenge: [docs/PLAN.md](docs/PLAN.md).
@@ -26,9 +27,9 @@ npm run typecheck
 
 ## Mac import
 ```bash
-node tools/imessage-scan.mjs   # writes close-orbit-scan.json in the current folder
+curl -fsSL https://close-orbit.vercel.app/orbit-scan.sh | sh   # writes ~/Desktop/close-orbit-scan.json
 ```
-If macOS says access is denied, give your Terminal app Full Disk Access in System Settings > Privacy & Security, then run it again.
+Needs only what ships with macOS (sh + sqlite3). If macOS blocks access, turn on Full Disk Access for Terminal in System Settings > Privacy & Security, reopen Terminal and run it again. Calls show up only if "Calls from iPhone" is on (iPhone: Settings > Phone > Calls on Other Devices). Signal and Messenger can't be read: Signal Desktop encrypts its database and Messenger keeps history on Meta's servers.
 
 ## Deploy the website (free)
 Import the repo in Vercel. `vercel.json` already builds the web version (`expo export --platform web`) into `dist`. Domain to buy later: closeorbit.app.

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Field } from '../components/Field';
 import { Avatar, BackButton, Button, Card, Chip } from '../components/ui';
+import { CHANNEL_META, CHANNELS, messengerName } from '../lib/reach';
 import { addPerson, useStore } from '../lib/store';
 import { Channel, Ring, RINGS } from '../lib/types';
 import { colors, radius, RING_COLORS, type } from '../theme';
@@ -64,6 +65,7 @@ function Manual({ onDone }: { onDone: () => void }) {
   const [ring, setRing] = useState<Ring>(1);
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [messenger, setMessenger] = useState('');
   const [bday, setBday] = useState('');
   const [note, setNote] = useState('');
   const [preferred, setPreferred] = useState<Channel>('text');
@@ -78,11 +80,12 @@ function Manual({ onDone }: { onDone: () => void }) {
   }, [bday]);
 
   const save = (another: boolean) => {
-    addPerson({ name: name.trim(), ring, phone: phone.trim() || undefined, email: email.trim() || undefined, birthday, preferred, notes: note.trim() ? [note.trim()] : [] });
+    addPerson({ name: name.trim(), ring, phone: phone.trim() || undefined, email: email.trim() || undefined, messenger: messengerName(messenger) || undefined, birthday, preferred, notes: note.trim() ? [note.trim()] : [] });
     setAdded((a) => [...a, name.trim()]);
     setName('');
     setPhone('');
     setEmail('');
+    setMessenger('');
     setBday('');
     setNote('');
     if (!another) onDone();
@@ -102,10 +105,13 @@ function Manual({ onDone }: { onDone: () => void }) {
         <Field label="Email" value={email} onChange={setEmail} placeholder="name@example.com" keyboard="email-address" />
         <Text style={[type.label, { marginTop: 14 }]}>Best way to reach them</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-          {(['text', 'whatsapp', 'call', 'email'] as Channel[]).map((c) => (
-            <Chip key={c} label={{ text: '💬 Text', whatsapp: '🟢 WhatsApp', call: '📞 Call', email: '✉️ Email' }[c]} selected={preferred === c} onPress={() => setPreferred(c)} />
+          {CHANNELS.map((c) => (
+            <Chip key={c} label={`${CHANNEL_META[c].icon} ${CHANNEL_META[c].label}`} selected={preferred === c} onPress={() => setPreferred(c)} />
           ))}
         </View>
+        {preferred === 'messenger' && <Field label="Messenger username" value={messenger} onChange={setMessenger} placeholder="e.g. jess.kim (from m.me/jess.kim)" keyboard="url" />}
+        {CHANNEL_META[preferred].needs === 'phone' && !phone.trim() && <Text style={[type.dim, { marginTop: 6 }]}>{CHANNEL_META[preferred].label} needs their phone number above.</Text>}
+        {preferred === 'email' && !email.trim() && <Text style={[type.dim, { marginTop: 6 }]}>Email needs their address above.</Text>}
         <Field label="Birthday" value={bday} onChange={setBday} placeholder="MM/DD or MM/DD/YYYY" keyboard="numbers-and-punctuation" />
         {!!bday && !birthday && <Text style={{ color: colors.coral, marginTop: 4 }}>Use MM/DD, like 04/23</Text>}
         <Field label="Something to remember" value={note} onChange={setNote} placeholder="e.g. Just started a new job" multiline />
