@@ -37,3 +37,9 @@ Import the repo in Vercel. `vercel.json` already builds the web version (`expo e
 - `src/app`: screens (home orbit, welcome, add, person, settings)
 - `src/components/Orbit.tsx`: the animated orbit (react-native-svg)
 - `src/lib`: storage, cadence and drift math, drafts, reach-out links, notifications, backup and import
+
+## Phone apps (iPhone and Android)
+Builds run on Expo's servers (EAS), so no Mac build tools are needed.
+- One-time: add an `EXPO_TOKEN` repository secret (expo.dev > Account settings > Access tokens).
+- Android: Actions > "Phone app build" > Run workflow > `android-apk`. The finished build on expo.dev has an install link and QR code.
+- iPhone (TestFlight): needs an Apple Developer account. Run `npx eas-cli@latest build -p ios --profile production --auto-submit` once on a Mac to sign in to Apple and create the certificates; after that, `ios-testflight` in the workflow works on its own.
