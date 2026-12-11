@@ -43,9 +43,12 @@ export function rhythm(days: string[]): number | undefined {
   return gaps[Math.floor(gaps.length / 2)];
 }
 
+/** Shortest reminder per ring, so a daily texter in an outer ring doesn't nag every week. */
+const MIN_EVERY = [7, 14, 30];
 /** Remind once a gap runs clearly longer than usual. */
-const cadenceFor = (gap: number) => CADENCES.find((c) => c >= Math.max(7, gap * 1.5)) ?? 180;
-const ringFor = (gap: number): Ring => (gap <= 7 ? 0 : gap <= 30 ? 1 : 2);
+const cadenceFor = (gap: number, ring: Ring) => CADENCES.find((c) => c >= Math.max(MIN_EVERY[ring], gap * 1.5)) ?? 180;
+/** Rank among the people you talk to most: top 5 inner circle, next 10 close, the rest keep in touch. */
+const ringForRank = (i: number): Ring => (i < 5 ? 0 : i < 15 ? 1 : 2);
 
 function entriesFor(r: ScanRow): LogEntry[] {
   const email = r.handle.includes('@');
@@ -64,19 +67,18 @@ function entriesFor(r: ScanRow): LogEntry[] {
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }
 
-function settingsFrom(r: ScanRow, fallbackRing: Ring): { ring: Ring; everyDays?: number } {
+function settingsFrom(r: ScanRow, ring: Ring): { ring: Ring; everyDays?: number; fromScan: true } {
   const gap = rhythm((r.days ?? []).map(([d]) => d));
-  if (gap === undefined) return { ring: fallbackRing };
-  const ring = ringFor(gap);
-  const every = cadenceFor(gap);
-  return { ring, everyDays: every === RINGS[ring].days ? undefined : every };
+  const every = gap === undefined ? undefined : cadenceFor(gap, ring);
+  return { ring, everyDays: every === RINGS[ring].days ? undefined : every, fromScan: true };
 }
 
-const score = (r: ScanRow) => r.count90 - (r.calls90 ?? 0) + 5 * (r.calls90 ?? 0);
+// A call counts like 10 texts: calls with family are rare but close.
+const score = (r: ScanRow) => r.count90 - (r.calls90 ?? 0) + 10 * (r.calls90 ?? 0);
 /** Talked a lot 3 to 12 months ago, much less in the last 3. */
 const driftedFrom = (r: ScanRow) => (r.before ?? 0) >= 8 && r.count90 / 90 < (r.before ?? 0) / 275 / 3;
 
-/** Merges a Mac scan into the orbit and returns a one-line summary. */
+/** Merges a Mac scan into the orbit and returns a one-line summary. Safe to run again with a newer scan. */
 export function importScan(rows: ScanRow[]): string {
   const people = getState().people.filter((p) => !p.sample);
   const byKey = new Map<string, Person>();
@@ -84,58 +86,58 @@ export function importScan(rows: ScanRow[]): string {
     if (p.phone) byKey.set(norm(p.phone), p);
     if (p.email) byKey.set(norm(p.email), p);
   }
+  // Unnamed numbers are mostly businesses and codes.
+  const named = rows.filter((r) => r.handle && r.last && r.name);
+  // Your orbit's core is the people you talk to most right now, whether or not they're already in it.
+  const core = named.filter((r) => r.count90 > 0).sort((a, b) => score(b) - score(a)).slice(0, MAX_ACTIVE);
+  const drifting = named
+    .filter((r) => !core.includes(r) && driftedFrom(r))
+    .sort((a, b) => (b.before ?? 0) - (a.before ?? 0))
+    .slice(0, MAX_DRIFTING);
+  const ringOf = new Map<ScanRow, Ring>([...core.map((r, i) => [r, ringForRank(i)] as const), ...drifting.map((r) => [r, 2 as Ring] as const)]);
 
+  let added = 0;
+  let addedDrifting = 0;
   let updated = 0;
-  const fresh: ScanRow[] = [];
   for (const r of rows) {
     if (!r.handle || !r.last) continue;
     const match = byKey.get(norm(r.handle));
-    if (!match) {
-      if (r.name) fresh.push(r); // Unnamed numbers are mostly businesses and codes.
+    const ring = ringOf.get(r);
+    if (match) {
+      const have = new Set(match.log.map((l) => `${dayOf(l.at)}|${l.channel}`));
+      const add = entriesFor(r).filter((e) => !have.has(`${dayOf(e.at)}|${e.channel}`));
+      const patch: Partial<Person> = {};
+      if (add.length) patch.log = [...match.log, ...add].sort((a, b) => b.at.localeCompare(a.at));
+      if (!match.birthday && r.birthday) patch.birthday = r.birthday;
+      // Keep rings and reminders you set yourself; refresh the ones a scan picked.
+      if (ring !== undefined && (match.fromScan || match.everyDays === undefined)) Object.assign(patch, settingsFrom(r, ring));
+      if (Object.keys(patch).length) {
+        updatePerson(match.id, patch);
+        updated++;
+      }
       continue;
     }
-    const have = new Set(match.log.map((l) => `${dayOf(l.at)}|${l.channel}`));
-    const add = entriesFor(r).filter((e) => !have.has(`${dayOf(e.at)}|${e.channel}`));
-    const patch: Partial<Person> = {};
-    if (add.length) patch.log = [...match.log, ...add].sort((a, b) => b.at.localeCompare(a.at));
-    if (!match.birthday && r.birthday) patch.birthday = r.birthday;
-    if (match.everyDays === undefined) {
-      const s = settingsFrom(r, match.ring);
-      if (s.everyDays !== undefined || s.ring !== match.ring) Object.assign(patch, s);
-    }
-    if (Object.keys(patch).length) {
-      updatePerson(match.id, patch);
-      updated++;
-    }
-  }
-
-  const active = fresh.filter((r) => r.count90 > 0).sort((a, b) => score(b) - score(a)).slice(0, MAX_ACTIVE);
-  const drifting = fresh
-    .filter((r) => !active.includes(r) && driftedFrom(r))
-    .sort((a, b) => (b.before ?? 0) - (a.before ?? 0))
-    .slice(0, MAX_DRIFTING);
-
-  const add = (r: ScanRow, fallbackRing: Ring) => {
+    if (ring === undefined) continue;
     const isEmail = r.handle.includes('@');
     const log = entriesFor(r);
     // Their favorite is however you reached them most recently (calls aside).
     const fav = log.find((e) => e.channel !== 'call' && e.channel !== 'imported')?.channel as Channel | undefined;
     addPerson({
       name: r.name || r.handle,
-      ...settingsFrom(r, fallbackRing),
+      ...settingsFrom(r, ring),
       phone: isEmail ? undefined : r.handle,
       email: isEmail ? r.handle : undefined,
       birthday: r.birthday ?? undefined,
       preferred: fav ?? (r.lastCall ? 'call' : isEmail ? 'email' : 'text'),
       log,
     });
-  };
-  active.forEach((r, i) => add(r, i < 5 ? 0 : i < 15 ? 1 : 2));
-  drifting.forEach((r) => add(r, 2));
+    if (drifting.includes(r)) addedDrifting++;
+    else added++;
+  }
 
   const parts = [
-    active.length ? `added the ${active.length} people you talk to most` : '',
-    drifting.length ? `${drifting.length} you've drifted from` : '',
+    added ? `added ${added} of the people you talk to most` : '',
+    addedDrifting ? `${addedDrifting} you've drifted from` : '',
     updated ? `updated ${updated} already here` : '',
   ].filter(Boolean);
   if (!parts.length) return 'Everyone in that file is already up to date.';
