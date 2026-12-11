@@ -86,8 +86,9 @@ export function importScan(rows: ScanRow[]): string {
     if (p.phone) byKey.set(norm(p.phone), p);
     if (p.email) byKey.set(norm(p.email), p);
   }
-  // Unnamed numbers are mostly businesses and codes.
-  const named = rows.filter((r) => r.handle && r.last && r.name);
+  // Unnamed numbers are mostly businesses and codes; people you removed stay removed.
+  const hidden = new Set(getState().settings.hiddenKeys ?? []);
+  const named = rows.filter((r) => r.handle && r.last && r.name && !hidden.has(norm(r.handle)));
   // Your orbit's core is the people you talk to most right now, whether or not they're already in it.
   const core = named.filter((r) => r.count90 > 0).sort((a, b) => score(b) - score(a)).slice(0, MAX_ACTIVE);
   const drifting = named
