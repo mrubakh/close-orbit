@@ -76,8 +76,13 @@ export function updatePerson(id: string, patch: Partial<Person>) {
   emit();
 }
 
+const keyOf = (h: string) => (h.includes('@') ? h.trim().toLowerCase() : h.replace(/\D/g, '').slice(-10));
+
 export function removePerson(id: string) {
-  state = { ...state, people: state.people.filter((p) => p.id !== id) };
+  const gone = state.people.find((p) => p.id === id);
+  const keys = gone && !gone.sample ? [gone.phone, gone.email].filter((h): h is string => !!h).map(keyOf) : [];
+  const hiddenKeys = keys.length ? [...new Set([...(state.settings.hiddenKeys ?? []), ...keys])] : state.settings.hiddenKeys;
+  state = { ...state, settings: { ...state.settings, hiddenKeys }, people: state.people.filter((p) => p.id !== id) };
   emit();
 }
 

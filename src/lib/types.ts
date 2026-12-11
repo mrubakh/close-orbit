@@ -32,4 +32,11 @@ export type Person = {
   color: string;
 };
 
-export type Settings = { onboarded: boolean; nudgeHour: number; nudgesOn: boolean; myName?: string };
+export type Settings = {
+  onboarded: boolean;
+  nudgeHour: number;
+  nudgesOn: boolean;
+  myName?: string;
+  /** Phone numbers and emails (normalized) of people you removed, so a Mac import never brings them back. */
+  hiddenKeys?: string[];
+};
