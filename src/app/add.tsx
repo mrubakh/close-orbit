@@ -11,7 +11,7 @@ import { addPerson, useStore } from '../lib/store';
 import { Channel, Ring, RINGS } from '../lib/types';
 import { colors, radius, RING_COLORS, type } from '../theme';
 
-type C = { id: string; name: string; phone?: string; email?: string; birthday?: string };
+type C = { id: string; name: string; phone?: string; email?: string; birthday?: string; photo?: string };
 
 export default function Add() {
   const params = useLocalSearchParams<{ from?: string }>();
@@ -137,7 +137,7 @@ function FromContacts({ onDone }: { onDone: () => void }) {
           setError('Contacts access was not allowed. You can still add people by name.');
           return;
         }
-        const { data } = await Contacts.getContactsAsync({ fields: [Contacts.Fields.PhoneNumbers, Contacts.Fields.Emails, Contacts.Fields.Birthday], sort: Contacts.SortTypes.FirstName });
+        const { data } = await Contacts.getContactsAsync({ fields: [Contacts.Fields.PhoneNumbers, Contacts.Fields.Emails, Contacts.Fields.Birthday, Contacts.Fields.Image], sort: Contacts.SortTypes.FirstName });
         const existing = new Set(people.map((p) => p.name.toLowerCase()));
         setList(
           data
@@ -147,6 +147,7 @@ function FromContacts({ onDone }: { onDone: () => void }) {
               name: c.name,
               phone: c.phoneNumbers?.[0]?.number,
               email: c.emails?.[0]?.email,
+              photo: c.imageAvailable ? c.image?.uri : undefined,
               birthday: c.birthday?.month !== undefined && c.birthday?.day ? `${String(c.birthday.month + 1).padStart(2, '0')}-${String(c.birthday.day).padStart(2, '0')}` : undefined,
             })),
         );
@@ -187,7 +188,7 @@ function FromContacts({ onDone }: { onDone: () => void }) {
             }
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line }}
           >
-            <Avatar name={c.name} color={on ? RING_COLORS[r] : colors.inkFaint} size={36} />
+            <Avatar name={c.name} photo={c.photo} color={on ? RING_COLORS[r] : colors.inkFaint} size={36} />
             <Text style={[type.body, { flex: 1, fontWeight: on ? '800' : '500' }]}>{c.name}</Text>
             {on && <Text style={{ color: RING_COLORS[r], fontWeight: '800' }}>{RINGS[r].short}</Text>}
           </Pressable>
@@ -201,7 +202,7 @@ function FromContacts({ onDone }: { onDone: () => void }) {
           for (const c of list) {
             const r = picked[c.id];
             if (r === undefined) continue;
-            addPerson({ name: c.name, ring: r, phone: c.phone, email: c.email, birthday: c.birthday, preferred: c.phone ? 'text' : c.email ? 'email' : undefined });
+            addPerson({ name: c.name, ring: r, phone: c.phone, email: c.email, birthday: c.birthday, photo: c.photo, preferred: c.phone ? 'text' : c.email ? 'email' : undefined });
           }
           onDone();
         }}

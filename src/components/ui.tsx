@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, ViewStyle, Image } from 'react-native';
 
 import { colors, radius, shadow } from '../theme';
 
@@ -38,7 +38,8 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-export function Avatar({ name, color, size = 44 }: { name: string; color: string; size?: number }) {
+export function Avatar({ name, color, size = 44, photo }: { name: string; color: string; size?: number; photo?: string }) {
+  if (photo) return <Image source={{ uri: photo }} accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />;
   const parts = name.replace(/\(.*\)/, '').trim().split(/\s+/);
   const ini = ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase();
   return (

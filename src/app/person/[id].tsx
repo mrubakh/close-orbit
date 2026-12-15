@@ -7,10 +7,11 @@ import { Field } from '../../components/Field';
 import { Avatar, BackButton, Button, Card, Chip } from '../../components/ui';
 import { cadenceDays, daysSince, health, humanDays, nextBirthday } from '../../lib/cadence';
 import { draftsFor, GIFT_STARTERS } from '../../lib/drafts';
+import { daysUntil, EVENT_KINDS, eventEmoji, giftIdeas, parseEventDate, TRADITIONS } from '../../lib/moments';
 import { dayOf, rhythm } from '../../lib/scan';
 import { available, CHANNEL_META, messengerName, reachNote, reachOut } from '../../lib/reach';
 import { logContact, removePerson, snooze, updatePerson, useStore } from '../../lib/store';
-import { Channel, LogEntry, Person, Ring, RINGS } from '../../lib/types';
+import { Channel, EventKind, LogEntry, Person, Ring, RINGS, Tradition } from '../../lib/types';
 import { colors, radius, RING_COLORS, type } from '../../theme';
 
 const LOG_LABEL: Record<LogEntry['channel'], string> = { text: '💬 Texted', whatsapp: '🟢 WhatsApp', messenger: '🔵 Messenger', signal: '🔒 Signal', email: '✉️ Emailed', call: '📞 Called', 'in-person': '🤝 Saw them', imported: '📥 Imported' };
@@ -43,8 +44,11 @@ export default function PersonScreen() {
         <Section title="How close">
           <RingAndCadence p={p} />
         </Section>
+        <Section title="Big moments">
+          <Moments p={p} />
+        </Section>
         <ListEditor title="Things to remember" hint="Their new job, a trip, the dog's name. These shape your drafts." items={p.notes} placeholder="e.g. Started a new job" onChange={(notes) => updatePerson(p.id, { notes })} />
-        <ListEditor title="Gift ideas" hint="Jot ideas the moment you hear them." items={p.gifts} placeholder="e.g. That ramen cookbook" onChange={(gifts) => updatePerson(p.id, { gifts })} starters={GIFT_STARTERS} />
+        <ListEditor title="Gift ideas" hint="Jot ideas the moment you hear them." items={p.gifts} placeholder="e.g. That ramen cookbook" onChange={(gifts) => updatePerson(p.id, { gifts })} starters={[...giftIdeas(p), ...GIFT_STARTERS].slice(0, 5)} />
         <Section title="Details">
           <Details p={p} />
         </Section>
@@ -67,7 +71,7 @@ function Header({ p }: { p: Person }) {
   const usually = gap === undefined ? '' : gap <= 2 ? ' · Usually every day or two' : gap < 14 ? ` · Usually every ${Math.round(gap)} days` : gap < 45 ? ` · Usually every ${Math.round(gap / 7)} weeks` : ` · Usually every ${Math.round(gap / 30)} months`;
   return (
     <View style={{ alignItems: 'center', gap: 8 }}>
-      <Avatar name={p.name} color={p.color} size={84} />
+      <Avatar name={p.name} photo={p.photo} color={p.color} size={84} />
       <Text style={[type.h1, { textAlign: 'center' }]}>{p.name}</Text>
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
         <View style={[styles.pill, { backgroundColor: status.c + '22' }]}>
@@ -163,6 +167,78 @@ function RingAndCadence({ p }: { p: Person }) {
           <Chip key={d} label={d < 30 ? `${d / 7 === 1 ? '1 week' : `${d / 7} weeks`}` : d === 30 ? '1 month' : `${d / 30} months`} selected={every === d} onPress={() => updatePerson(p.id, { everyDays: d === RINGS[p.ring].days ? undefined : d, fromScan: false })} />
         ))}
       </View>
+    </View>
+  );
+}
+
+function Moments({ p }: { p: Person }) {
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState('');
+  const [date, setDate] = useState('');
+  const [kind, setKind] = useState<EventKind>('other');
+  const celebrates = p.celebrates ?? [];
+  const parsed = parseEventDate(date);
+  const events = [...(p.events ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+  const toggle = (t: Tradition) => updatePerson(p.id, { celebrates: celebrates.includes(t) ? celebrates.filter((x) => x !== t) : [...celebrates, t] });
+  const save = () => {
+    if (!parsed) return;
+    const label = title.trim() || EVENT_KINDS.find((k) => k.id === kind)!.label;
+    updatePerson(p.id, { events: [...(p.events ?? []), { id: `e-${Date.now()}`, title: label, date: parsed, kind }] });
+    setTitle('');
+    setDate('');
+    setKind('other');
+    setAdding(false);
+  };
+  return (
+    <View style={{ gap: 10 }}>
+      <Text style={type.label}>Holidays they celebrate</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {TRADITIONS.map((t) => (
+          <Chip key={t.id} label={`${t.emoji} ${t.label}`} selected={celebrates.includes(t.id)} onPress={() => toggle(t.id)} />
+        ))}
+      </View>
+      <Text style={type.dim}>You'll get a nudge and a ready message when one comes up.</Text>
+
+      <Text style={[type.label, { marginTop: 8 }]}>Life events</Text>
+      {events.length === 0 && !adding && <Text style={type.dim}>A wedding, an exam, a trip, a new job. You'll be reminded to wish them luck and ask how it went.</Text>}
+      {events.map((e) => {
+        const d = daysUntil(e.date);
+        const when = d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : d === -1 ? 'Yesterday' : d > 0 ? `In ${d} days` : `${-d} days ago`;
+        return (
+          <View key={e.id} style={styles.item}>
+            <Text style={{ fontSize: 20 }}>{eventEmoji(e.kind)}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[type.body, { fontWeight: '700' }]}>{e.title}</Text>
+              <Text style={type.dim}>
+                {new Date(e.date + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · {when}
+              </Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${e.title}`} hitSlop={10} onPress={() => updatePerson(p.id, { events: (p.events ?? []).filter((x) => x.id !== e.id) })}>
+              <Text style={{ color: colors.inkFaint, fontSize: 18 }}>✕</Text>
+            </Pressable>
+          </View>
+        );
+      })}
+      {adding ? (
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {EVENT_KINDS.map((k) => (
+              <Chip key={k.id} label={`${k.emoji} ${k.label}`} selected={kind === k.id} onPress={() => setKind(k.id)} />
+            ))}
+          </View>
+          <TextInput value={title} onChangeText={setTitle} placeholder="What is it? e.g. Bar exam, Sam's wedding" placeholderTextColor={colors.inkFaint} accessibilityLabel="Event" style={styles.input} />
+          <TextInput value={date} onChangeText={setDate} placeholder="When? MM/DD, like 06/14" placeholderTextColor={colors.inkFaint} keyboardType="numbers-and-punctuation" accessibilityLabel="Date" onSubmitEditing={save} style={styles.input} />
+          {!!date && !parsed && <Text style={{ color: colors.coral }}>Use MM/DD, like 06/14 (add /2027 for another year).</Text>}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button small label="Save" onPress={save} disabled={!parsed} />
+            <Button small kind="ghost" label="Cancel" onPress={() => setAdding(false)} />
+          </View>
+        </View>
+      ) : (
+        <Pressable accessibilityRole="button" onPress={() => setAdding(true)}>
+          <Text style={{ color: colors.violet, fontWeight: '800' }}>＋ Add a life event</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

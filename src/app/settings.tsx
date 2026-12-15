@@ -55,7 +55,7 @@ export default function Settings() {
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
               <Text style={type.h2}>One gentle daily nudge</Text>
-              <Text style={type.dim}>Who's due, with a message ready. Never more than one a day.</Text>
+              <Text style={type.dim}>Who's due, with a message ready. Plus a heads-up for birthdays, holidays and big days.</Text>
             </View>
             <Switch value={settings.nudgesOn} onValueChange={(v) => setNudges(v)} trackColor={{ true: colors.violet, false: colors.line }} accessibilityLabel="Daily nudge" />
           </View>

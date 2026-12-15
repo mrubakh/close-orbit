@@ -1,4 +1,5 @@
 import { daysSince, nextBirthday } from './cadence';
+import { momentDraft } from './moments';
 import type { Person } from './types';
 
 const TITLES = ['uncle', 'aunt', 'auntie', 'grandma', 'grandpa', 'coach', 'cousin', 'dr', 'dr.', 'tia', 'tio'];
@@ -30,6 +31,8 @@ export function draftsFor(p: Person, seed = 0): string[] {
   const ask = p.notes.map(askAbout).find(Boolean);
   const bday = nextBirthday(p);
   const out: string[] = [];
+  const moment = momentDraft(p);
+  if (moment) out.push(moment);
 
   if (bday && bday.inDays === 0) out.push(`Happy birthday, ${n}! 🎉 Hope today is amazing. Let's celebrate soon.`);
   else if (bday && bday.inDays <= 7) out.push(`Hey ${n}! Your birthday is coming up. Any plans? I'd love to celebrate with you.`);

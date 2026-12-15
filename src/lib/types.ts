@@ -9,6 +9,10 @@ export const RINGS: { name: string; short: string; days: number; help: string }[
 export type Channel = 'text' | 'whatsapp' | 'messenger' | 'signal' | 'email' | 'call';
 export type LogEntry = { at: string; channel: Channel | 'in-person' | 'imported'; note?: string };
 
+export type Tradition = 'jewish' | 'christian' | 'orthodox' | 'muslim' | 'hindu' | 'lunar';
+export type EventKind = 'wedding' | 'exam' | 'job' | 'trip' | 'baby' | 'move' | 'grad' | 'other';
+export type LifeEvent = { id: string; title: string; date: string /* YYYY-MM-DD */; kind: EventKind };
+
 export type Person = {
   id: string;
   name: string;
@@ -27,6 +31,12 @@ export type Person = {
   createdAt: string;
   snoozedUntil?: string;
   sample?: boolean;
+  /** Holiday traditions they celebrate, so you can wish them well. */
+  celebrates?: Tradition[];
+  /** Big things coming up in their life: a wedding, an exam, a trip. */
+  events?: LifeEvent[];
+  /** Contact photo from the phone's contacts (an image address on this device). */
+  photo?: string;
   /** Ring and reminder came from a Mac scan; a re-import may update them until you change them yourself. */
   fromScan?: boolean;
   color: string;
