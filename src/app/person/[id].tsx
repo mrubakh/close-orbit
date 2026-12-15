@@ -213,7 +213,7 @@ function Moments({ p }: { p: Person }) {
                 {new Date(e.date + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · {when}
               </Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${e.title}`} hitSlop={10} onPress={() => updatePerson(p.id, { events: (p.events ?? []).filter((x) => x.id !== e.id) })}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${e.title}`} hitSlop={10} onPress={() => updatePerson(p.id, { events: (p.events ?? []).filter((x) => x.id !== e.id), dismissed: [...(p.dismissed ?? []), `${e.kind}|${e.date}`] })}>
               <Text style={{ color: colors.inkFaint, fontSize: 18 }}>✕</Text>
             </Pressable>
           </View>

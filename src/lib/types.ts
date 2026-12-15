@@ -35,6 +35,8 @@ export type Person = {
   celebrates?: Tradition[];
   /** Big things coming up in their life: a wedding, an exam, a trip. */
   events?: LifeEvent[];
+  /** kind|date of learned events you removed, so a re-import doesn't bring them back. */
+  dismissed?: string[];
   /** Contact photo from the phone's contacts (an image address on this device). */
   photo?: string;
   /** Ring and reminder came from a Mac scan; a re-import may update them until you change them yourself. */

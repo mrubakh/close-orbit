@@ -91,7 +91,7 @@ export default function Settings() {
         <Card style={{ gap: 10 }}>
           <Text style={type.h2}>Bring in your history</Text>
           <Text style={type.dim}>
-            Have a Mac? It can fill in your orbit from your texts, iPhone calls and WhatsApp. It reads only when you last talked and how often, never what was said, and nothing leaves your devices.
+            Have a Mac? It fills in your orbit from your texts, iPhone calls and WhatsApp: when you talk and how often, plus what people talk about and dates they mention (a wedding, an exam, a trip). Your messages are read on the Mac only. The file holds just topic words and dates, never what was said.
           </Text>
           <Text style={type.body}>1. On your Mac, open Terminal and paste:</Text>
           <Text selectable style={[type.dim, { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 13, backgroundColor: colors.bg, padding: 10, borderRadius: 10 }]}>

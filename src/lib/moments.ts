@@ -184,23 +184,40 @@ export function momentDraft(p: Person, now = new Date()): string | undefined {
 
 const GIFT_HINTS: [RegExp, string][] = [
   [/\b(run|runs|running|marathon|race|ultra)\b/i, 'Nice running socks or a race entry'],
-  [/\b(cook|cooking|recipe|bak(e|ing)|chef)\b/i, 'A cookbook from a cuisine they love'],
+  [/\b(cycling|bike|biking|peloton)\b/i, 'Cycling gloves or a bike light'],
+  [/\b(hik(e|ing)|trail)\b/i, 'A trail map or a good water bottle'],
+  [/\b(ski|skiing|snowboard\w*)\b/i, 'Ski socks or hand warmers'],
+  [/\b(tennis|pickleball|padel)\b/i, 'A can of good balls or an overgrip set'],
+  [/\bgolf\b/i, 'Personalized golf balls'],
+  [/\b(basketball|football|soccer|baseball)\b/i, 'Tickets to a game together'],
+  [/\b(cook|cooking|recipe|chef)\b/i, 'A cookbook from a cuisine they love'],
+  [/\b(bak(e|ing)|sourdough)\b/i, 'A nice baking set or a sourdough kit'],
   [/\bcoffee\b/i, 'Beans from a great local roaster'],
   [/\b(book|books|reading|novel)\b/i, 'A book you think they would love'],
   [/\b(moved|move|new (place|home|apartment|house))\b/i, 'A plant for the new place'],
   [/\b(baby|pregnan|newborn)\b/i, 'Dinner delivered for the new parents'],
-  [/\b(dog|puppy|cat|kitten)\b/i, 'A treat or toy for their pet'],
+  [/\b(dog|puppy|pup)\b/i, 'A treat or toy for their dog'],
+  [/\b(cat|kitten)\b/i, 'A toy or treats for their cat'],
   [/\b(trip|travel|travell?ing)\b/i, 'A travel journal or packing cubes'],
   [/\b(music|concert|guitar|piano|sing|band)\b/i, 'Tickets to a show together'],
-  [/\b(wine|cocktail)\b/i, 'A bottle you think they would like'],
-  [/\b(yoga|gym|climb|climbing|fitness)\b/i, 'A class pass to try together'],
-  [/\b(garden|plants?)\b/i, 'A plant or nice garden tools'],
+  [/\b(movies?|shows|netflix)\b/i, 'A movie night kit: popcorn and a gift card'],
+  [/\bgaming\b/i, 'A game gift card'],
+  [/\bboard games?\b/i, 'A new board game to play together'],
+  [/\b(wine)\b/i, 'A bottle you think they would like'],
+  [/\b(cocktails?|whiske?y|bourbon)\b/i, 'A nice cocktail kit'],
+  [/\b(yoga|pilates)\b/i, 'A yoga mat strap or a class pass'],
+  [/\b(gym|climb|climbing|fitness)\b/i, 'A class pass to try together'],
+  [/\b(garden|gardening|plants?)\b/i, 'A plant or nice garden tools'],
+  [/\bphotography\b/i, 'A photo book of their best shots'],
+  [/\b(art|pottery|ceramics|museum)\b/i, 'Museum tickets or a pottery class together'],
+  [/\bfashion\b/i, 'A gift card to their favorite shop'],
   [/\bchess\b/i, 'A travel chess set'],
+  [/\btech\b/i, 'A useful gadget, like a nice charger'],
   [/\b(job|promot|work)\b/i, 'Something nice for their new desk'],
 ];
 
 /** Gift ideas from what you've noted about them. */
 export function giftIdeas(p: Person): string[] {
   const text = [...p.notes, ...(p.events ?? []).map((e) => `${e.kind} ${e.title}`)].join(' \n ');
-  return [...new Set(GIFT_HINTS.filter(([re]) => re.test(text)).map(([, g]) => g))].slice(0, 3);
+  return [...new Set(GIFT_HINTS.filter(([re]) => re.test(text)).map(([, g]) => g))].slice(0, 4);
 }

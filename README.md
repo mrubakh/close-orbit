@@ -12,7 +12,7 @@ Stay close to the people who matter. Close Orbit shows your family and close fri
 - **One gentle daily nudge** at a time you pick (phone app).
 - **Add people fast.** From phone contacts (tap to cycle rings), by name, or try it with sample people.
 - **Reach out anywhere.** One tap opens Text, WhatsApp or Email with the draft filled in; Messenger and Signal copy the draft and open the chat (neither allows prefilled text for personal chats).
-- **Mac history import.** `public/orbit-scan.sh` reads Messages, the iPhone call history synced to the Mac, WhatsApp for Mac and Contacts, and writes only dates and counts per person (never message text). Import the file in Settings and your orbit fills in.
+- **Mac history import.** `public/orbit-scan.sh` reads Messages, the iPhone call history synced to the Mac, WhatsApp for Mac and Contacts, and writes dates and counts per person. Since v4 it also reads the last 4 months of one-on-one messages on the Mac (a small Perl step) and keeps only topic words (running, coffee...) and dated life events they mentioned (wedding 6/14). Never message text. `ORBIT_COUNTS_ONLY=1` skips that. Import the file in Settings and your orbit fills in.
 - **Private by design.** No account, no server. Everything is stored on the device. Backups are a JSON file you save yourself.
 
 Idea credit: Adam. Plan and challenge: [docs/PLAN.md](docs/PLAN.md).

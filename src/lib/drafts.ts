@@ -13,8 +13,29 @@ function pick<T>(arr: T[], seed: number): T {
   return arr[Math.abs(seed) % arr.length];
 }
 
+const TOPIC_ASK: Record<string, string> = {
+  'their dog': "How's the pup?",
+  'their cat': "How's the cat?",
+  travel: 'Any trips coming up?',
+  books: 'Read anything good lately?',
+  'movies and shows': 'Watched anything good lately?',
+  music: 'Heard any good music lately?',
+  coffee: 'Found any good coffee spots lately?',
+  wine: 'Had any good wine lately?',
+  cocktails: 'Tried any good cocktail spots lately?',
+  basketball: 'Did you catch the game?',
+  football: 'Did you catch the game?',
+  soccer: 'Did you catch the game?',
+  baseball: 'Did you catch the game?',
+  tech: 'Building anything fun lately?',
+};
+
 /** Turns a free-text note into a natural question, or undefined if we can't do it well. */
 function askAbout(note: string): string | undefined {
+  if (note.startsWith('Talks about: ')) {
+    const t = note.slice('Talks about: '.length).split(', ')[0];
+    return t ? TOPIC_ASK[t] ?? `How's the ${t} going?` : undefined;
+  }
   const t = note.trim().replace(/[.!]+$/, '');
   const lower = t.charAt(0).toLowerCase() + t.slice(1);
   const firstWord = lower.split(/\s+/)[0];
