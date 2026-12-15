@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Defs, G, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Image as SvgImage, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 
 import { drift, health } from '../lib/cadence';
 import type { Person } from '../lib/types';
@@ -91,9 +91,29 @@ export function Orbit({ people, size, onPress, highlight, still }: Props) {
                 strokeWidth={h === 'good' ? 2 : 3}
                 opacity={h === 'drifting' ? 0.85 : 1}
               />
-              <SvgText x={x} y={y + 4.5} textAnchor="middle" fontSize={dotR * 0.72} fontWeight="800" fill="#FFFFFF">
-                {initials(p.name)}
-              </SvgText>
+              {p.photo ? (
+                <>
+                  <Defs>
+                    <ClipPath id={`ph-${p.id}`}>
+                      <Circle cx={x} cy={y} r={(hi ? dotR + 4 : dotR) - 1.5} />
+                    </ClipPath>
+                  </Defs>
+                  <SvgImage
+                    href={{ uri: p.photo }}
+                    x={x - dotR}
+                    y={y - dotR}
+                    width={dotR * 2}
+                    height={dotR * 2}
+                    preserveAspectRatio="xMidYMid slice"
+                    clipPath={`url(#ph-${p.id})`}
+                    opacity={h === 'drifting' ? 0.85 : 1}
+                  />
+                </>
+              ) : (
+                <SvgText x={x} y={y + 4.5} textAnchor="middle" fontSize={dotR * 0.72} fontWeight="800" fill="#FFFFFF">
+                  {initials(p.name)}
+                </SvgText>
+              )}
             </G>
           );
         })}

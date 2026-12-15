@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Field } from '../components/Field';
 import { BackButton, Button, Card, Chip } from '../components/ui';
 import { exportBackup, importFile } from '../lib/backup';
+import { matchContacts } from '../lib/contacts';
 import { cancelNudges, scheduleDailyNudge } from '../lib/nudges';
 import { addSamples, removeSamples, updateSettings, useStore } from '../lib/store';
 import { colors, type } from '../theme';
@@ -25,6 +26,7 @@ export default function Settings() {
   const [msg, setMsg] = useState<string | null>(null);
   const [importMsg, setImportMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [matchMsg, setMatchMsg] = useState<string | null>(null);
   const samples = people.filter((p) => p.sample).length;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -68,6 +70,23 @@ export default function Settings() {
           )}
           {!!msg && <Text style={{ color: colors.inkDim }}>{msg}</Text>}
         </Card>
+
+        {Platform.OS !== 'web' && (
+          <Card style={{ gap: 10 }}>
+            <Text style={type.h2}>Photos and birthdays from Contacts</Text>
+            <Text style={type.dim}>Matches the people in your orbit with your contacts and fills in their photos, birthdays and missing numbers. Duplicate contact cards are merged.</Text>
+            <Button
+              small
+              style={{ alignSelf: 'flex-start' }}
+              label="Match with my contacts"
+              onPress={async () => {
+                const r = await matchContacts().catch(() => null);
+                setMatchMsg(r === 'denied' ? 'Contacts access is off for Close Orbit. You can turn it on in your phone settings.' : r ? `Matched ${r.matched} people: ${r.photos} new photos, ${r.birthdays} new birthdays.` : 'Could not read your contacts.');
+              }}
+            />
+            {!!matchMsg && <Text style={{ color: colors.mint, fontWeight: '700' }}>{matchMsg}</Text>}
+          </Card>
+        )}
 
         <Card style={{ gap: 10 }}>
           <Text style={type.h2}>Bring in your history</Text>
