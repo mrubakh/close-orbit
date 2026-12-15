@@ -12,7 +12,7 @@ async function pickText(): Promise<string | null> {
   return await (await fetch(a.uri)).text();
 }
 
-/** Imports either a Close Orbit backup or a Mac Messages scan. Returns a short summary. */
+/** Imports either a Orbit backup or a Mac Messages scan. Returns a short summary. */
 export async function importFile(): Promise<string | null> {
   const raw = await pickText();
   if (raw == null) return null;
@@ -20,7 +20,7 @@ export async function importFile(): Promise<string | null> {
   try {
     data = JSON.parse(raw);
   } catch {
-    return "That file isn't something Close Orbit can read.";
+    return "That file isn't something Orbit can read.";
   }
   if (data && Array.isArray(data.people)) {
     const have = new Set(getState().people.map((p) => p.id));
@@ -48,5 +48,5 @@ export async function exportBackup(): Promise<void> {
     URL.revokeObjectURL(url);
     return;
   }
-  await Share.share({ message: json, title: 'Close Orbit backup' });
+  await Share.share({ message: json, title: 'Orbit backup' });
 }

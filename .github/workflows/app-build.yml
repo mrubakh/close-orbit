@@ -13,6 +13,13 @@ on:
           - android-apk
           - ios-testflight
           - both
+          - ios-send-latest
+
+# Apple identifiers (not secrets): the App Store Connect key (shared with Arielle) and the team.
+env:
+  ASC_KEY_ID: V6K3YYZY48
+  ASC_ISSUER_ID: 41ba3e81-0795-40cb-883a-808a5b234b9b
+  APPLE_TEAM_ID: 99WD8S74V5
 
 jobs:
   build:
@@ -31,8 +38,65 @@ jobs:
       - name: Link the Expo project (creates it the first time)
         run: eas init --non-interactive --force
       - name: Android install file (APK)
-        if: inputs.target != 'ios-testflight'
+        if: inputs.target == 'android-apk' || inputs.target == 'both'
         run: eas build --platform android --profile preview --non-interactive --no-wait
-      - name: iPhone build, sent to TestFlight
+      # iPhone: uses the App Store Connect team API key "Arielle CI 2" (shared by all four apps) (Admin). Only its .p8
+      # text is secret (ASC_API_KEY_P8); the IDs below are identifiers, set in env at the top.
+      # With it, EAS makes the signing certificate and profile itself, so no Mac is needed.
+      - name: Apple key file
         if: inputs.target != 'android-apk'
-        run: eas build --platform ios --profile production --non-interactive --auto-submit --no-wait
+        env:
+          P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          if [ -z "$P8" ]; then echo "::error::Add the ASC_API_KEY_P8 secret: the whole text of the AuthKey .p8 file."; exit 1; fi
+          OUT="$RUNNER_TEMP/asc.p8"
+          printf '%s\n' "$P8" | tr -d '\r' > "$OUT"
+          if ! grep -q 'BEGIN PRIVATE KEY' "$OUT"; then
+            # Accept the key body without its header lines, or the whole file base64-encoded.
+            BODY=$(printf '%s' "$P8" | tr -d ' \r\n\t')
+            if printf '%s' "$BODY" | base64 -d 2>/dev/null | grep -q 'BEGIN PRIVATE KEY'; then
+              printf '%s' "$BODY" | base64 -d | tr -d '\r' > "$OUT"
+            elif printf '%s' "$BODY" | grep -Eq '^[A-Za-z0-9+/]{100,}={0,2}$'; then
+              { echo '-----BEGIN PRIVATE KEY-----'; printf '%s' "$BODY" | fold -w 64; echo; echo '-----END PRIVATE KEY-----'; } > "$OUT"
+            else
+              # Describe the shape only (never the text) so it can be fixed.
+              echo "Secret length: ${#P8} characters, lines: $(printf '%s\n' "$P8" | wc -l)"
+              echo "::error::ASC_API_KEY_P8 doesn't look like the .p8 key. Paste the whole text of AuthKey_${ASC_KEY_ID}.p8, starting with -----BEGIN PRIVATE KEY-----"
+              exit 1
+            fi
+          fi
+          openssl pkey -in "$OUT" -noout 2>/dev/null || { echo "::error::ASC_API_KEY_P8 is not a readable private key. Paste the whole text of AuthKey_${ASC_KEY_ID}.p8 again."; exit 1; }
+      # EAS makes the signing certificate and profile only in interactive mode, so the
+      # first time this answers its prompts (see the script). Later runs find them ready.
+      - name: iPhone signing
+        if: inputs.target == 'ios-testflight' || inputs.target == 'both'
+        env:
+          CI: 'false'
+          EXPO_ASC_API_KEY_PATH: ${{ runner.temp }}/asc.p8
+          EXPO_ASC_KEY_ID: ${{ env.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ env.ASC_ISSUER_ID }}
+          EXPO_APPLE_TEAM_ID: ${{ env.APPLE_TEAM_ID }}
+          EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
+        run: |
+          command -v expect >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq expect >/dev/null; }
+          expect scripts/ci/ios-credentials.exp
+      - name: iPhone build
+        if: inputs.target == 'ios-testflight' || inputs.target == 'both'
+        env:
+          EXPO_ASC_API_KEY_PATH: ${{ runner.temp }}/asc.p8
+          EXPO_ASC_KEY_ID: ${{ env.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ env.ASC_ISSUER_ID }}
+          EXPO_APPLE_TEAM_ID: ${{ env.APPLE_TEAM_ID }}
+          EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
+        run: eas build --platform ios --profile production --non-interactive
+      # Sending to TestFlight needs the app's record in App Store Connect; its Apple ID
+      # number goes in eas.json as submit.production.ios.ascAppId.
+      - name: Send to TestFlight
+        if: inputs.target != 'android-apk'
+        run: |
+          KEY_ID=$ASC_KEY_ID ISSUER_ID=$ASC_ISSUER_ID
+          APP_ID=$(jq -r '.submit.production.ios.ascAppId // empty' eas.json)
+          if [ -z "$APP_ID" ]; then echo "::warning::Built, but not sent to TestFlight: add the app in App Store Connect and put its Apple ID in eas.json (ascAppId)."; exit 0; fi
+          jq --arg p "$RUNNER_TEMP/asc.p8" --arg k "$KEY_ID" --arg i "$ISSUER_ID" \
+            '.submit.production.ios += {ascApiKeyPath: $p, ascApiKeyId: $k, ascApiKeyIssuerId: $i}' eas.json > eas.tmp && mv eas.tmp eas.json
+          eas submit --platform ios --profile production --latest --non-interactive

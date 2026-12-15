@@ -36,7 +36,7 @@ export default function Welcome() {
           <Orbit people={DEMO} size={Math.min(w - 40, height * 0.42, 360)} />
           <Text style={{ color: '#fff', fontSize: 34, fontWeight: '900', textAlign: 'center', marginTop: 12, letterSpacing: -0.5 }}>Keep your people close.</Text>
           <Text style={{ color: '#C9C4F2', fontSize: 17, textAlign: 'center', marginTop: 10, lineHeight: 24 }}>
-            Close Orbit notices who you're drifting from and hands you the perfect message to send. Everything stays on your phone.
+            Orbit notices who you're drifting from and hands you the perfect message to send. Everything stays on your phone.
           </Text>
           <View style={{ width: '100%', gap: 10, marginTop: 28 }}>
             {Platform.OS !== 'web' && (

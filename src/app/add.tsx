@@ -1,4 +1,3 @@
-import * as Contacts from 'expo-contacts/legacy';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -6,12 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Field } from '../components/Field';
 import { Avatar, BackButton, Button, Card, Chip } from '../components/ui';
+import { readContacts } from '../lib/contacts';
 import { CHANNEL_META, CHANNELS, messengerName } from '../lib/reach';
 import { addPerson, useStore } from '../lib/store';
 import { Channel, Ring, RINGS } from '../lib/types';
 import { colors, radius, RING_COLORS, type } from '../theme';
 
-type C = { id: string; name: string; phone?: string; email?: string; birthday?: string };
+type C = { id: string; name: string; phone?: string; email?: string; birthday?: string; photo?: string };
+
 
 export default function Add() {
   const params = useLocalSearchParams<{ from?: string }>();
@@ -132,31 +133,54 @@ function FromContacts({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     (async () => {
       try {
-        const perm = await Contacts.requestPermissionsAsync();
-        if (perm.status !== 'granted') {
+        const res = await readContacts();
+        if (res === 'denied') {
           setError('Contacts access was not allowed. You can still add people by name.');
           return;
         }
-        const { data } = await Contacts.getContactsAsync({ fields: [Contacts.Fields.PhoneNumbers, Contacts.Fields.Emails, Contacts.Fields.Birthday], sort: Contacts.SortTypes.FirstName });
         const existing = new Set(people.map((p) => p.name.toLowerCase()));
-        setList(
-          data
-            .filter((c) => c.name && !existing.has(c.name.toLowerCase()))
-            .map((c) => ({
-              id: c.id ?? c.name,
-              name: c.name,
-              phone: c.phoneNumbers?.[0]?.number,
-              email: c.emails?.[0]?.email,
-              birthday: c.birthday?.month !== undefined && c.birthday?.day ? `${String(c.birthday.month + 1).padStart(2, '0')}-${String(c.birthday.day).padStart(2, '0')}` : undefined,
-            })),
-        );
+        setList(res.filter((c) => !existing.has(c.name.toLowerCase())));
       } catch (e: any) {
         setError(e?.message ?? 'Could not read contacts.');
       }
     })();
   }, []);
 
-  const shown = (list ?? []).filter((c) => c.name.toLowerCase().includes(q.toLowerCase())).slice(0, 200);
+  const chosen = (list ?? []).filter((c) => picked[c.id] !== undefined);
+  const shown = (list ?? []).filter((c) => picked[c.id] === undefined && c.name.toLowerCase().includes(q.toLowerCase())).slice(0, 200);
+  const cycle = (c: C) =>
+    setPicked((p) => {
+      const n = { ...p };
+      const r = p[c.id];
+      if (r === undefined) n[c.id] = 1;
+      else if (r === 1) n[c.id] = 0;
+      else if (r === 0) n[c.id] = 2;
+      else delete n[c.id];
+      return n;
+    });
+  const row = (c: C) => {
+    const r = picked[c.id];
+    const on = r !== undefined;
+    return (
+      <Pressable
+        key={c.id}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: on }}
+        accessibilityLabel={`${c.name}${on ? `, ${RINGS[r].name}` : ''}`}
+        onPress={() => cycle(c)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line }}
+      >
+        <Avatar name={c.name} photo={c.photo} color={on ? RING_COLORS[r] : colors.inkFaint} size={36} />
+        <Text style={[type.body, { flex: 1, fontWeight: on ? '800' : '500' }]}>{c.name}</Text>
+        {on && <Text style={{ color: RING_COLORS[r], fontWeight: '800' }}>{RINGS[r].short} ↻</Text>}
+        {on && (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Don't add ${c.name}`} hitSlop={10} onPress={() => setPicked((p) => { const n = { ...p }; delete n[c.id]; return n; })}>
+            <Text style={{ color: colors.inkFaint, fontSize: 18 }}>✕</Text>
+          </Pressable>
+        )}
+      </Pressable>
+    );
+  };
   const count = Object.keys(picked).length;
 
   if (error) return <Text style={[type.dim, { marginTop: 20 }]}>{error}</Text>;
@@ -164,35 +188,15 @@ function FromContacts({ onDone }: { onDone: () => void }) {
 
   return (
     <>
-      <Text style={[type.dim, { marginTop: 12 }]}>Tap a person to add them. Tap again to choose how close. Start with 5 to 10.</Text>
+      <Text style={[type.dim, { marginTop: 12 }]}>Tap a person to add them. They move to the top. Start with 5 to 10.</Text>
       <TextInput value={q} onChangeText={setQ} placeholder="Search contacts" placeholderTextColor={colors.inkFaint} style={{ marginTop: 12, backgroundColor: colors.card, borderRadius: radius.md, padding: 14, fontSize: 16, color: colors.ink }} />
-      {shown.map((c) => {
-        const r = picked[c.id];
-        const on = r !== undefined;
-        return (
-          <Pressable
-            key={c.id}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: on }}
-            accessibilityLabel={`${c.name}${on ? `, ${RINGS[r].name}` : ''}`}
-            onPress={() =>
-              setPicked((p) => {
-                const n = { ...p };
-                if (!on) n[c.id] = 1;
-                else if (r === 1) n[c.id] = 0;
-                else if (r === 0) n[c.id] = 2;
-                else delete n[c.id];
-                return n;
-              })
-            }
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line }}
-          >
-            <Avatar name={c.name} color={on ? RING_COLORS[r] : colors.inkFaint} size={36} />
-            <Text style={[type.body, { flex: 1, fontWeight: on ? '800' : '500' }]}>{c.name}</Text>
-            {on && <Text style={{ color: RING_COLORS[r], fontWeight: '800' }}>{RINGS[r].short}</Text>}
-          </Pressable>
-        );
-      })}
+      {chosen.length > 0 && (
+        <Card style={{ marginTop: 12, paddingVertical: 6 }}>
+          <Text style={[type.label, { marginTop: 8 }]}>Adding {chosen.length} · tap to change how close</Text>
+          {chosen.map(row)}
+        </Card>
+      )}
+      {shown.map(row)}
       <Button
         label={count ? `Add ${count} ${count === 1 ? 'person' : 'people'}` : 'Pick a few people'}
         disabled={!count}
@@ -201,7 +205,7 @@ function FromContacts({ onDone }: { onDone: () => void }) {
           for (const c of list) {
             const r = picked[c.id];
             if (r === undefined) continue;
-            addPerson({ name: c.name, ring: r, phone: c.phone, email: c.email, birthday: c.birthday, preferred: c.phone ? 'text' : c.email ? 'email' : undefined });
+            addPerson({ name: c.name, ring: r, phone: c.phone, email: c.email, birthday: c.birthday, photo: c.photo, preferred: c.phone ? 'text' : c.email ? 'email' : undefined });
           }
           onDone();
         }}

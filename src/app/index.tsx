@@ -1,32 +1,40 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Orbit } from '../components/Orbit';
 import { Avatar, Button, Card } from '../components/ui';
-import { daysSince, dueList, health, humanDays, nextBirthday } from '../lib/cadence';
+import { daysSince, dueList, health, humanDays } from '../lib/cadence';
 import { draftsFor } from '../lib/drafts';
+import { Moment, upcoming } from '../lib/moments';
+import { scheduleDailyNudge } from '../lib/nudges';
 import { bestChannel, CHANNEL_META, reachNote, reachOut } from '../lib/reach';
 import { logContact, snooze, useStore } from '../lib/store';
 import { Person, RINGS } from '../lib/types';
 import { colors, radius, RING_COLORS, shadow, type } from '../theme';
+
+let refreshed = false;
 
 export default function Home() {
   const { people, settings, loaded } = useStore();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const w = Math.min(width, 640);
+  // Keep reminders fresh (new birthdays, holidays, events) each time the app opens.
+  useEffect(() => {
+    if (loaded && settings.nudgesOn && !refreshed) {
+      refreshed = true;
+      scheduleDailyNudge(settings.nudgeHour);
+    }
+  }, [loaded, settings.nudgesOn, settings.nudgeHour]);
   if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   if (!settings.onboarded || people.length === 0) return <Redirect href="/welcome" />;
 
   const due = dueList(people);
   const drifting = people.filter((p) => health(p) === 'drifting').length;
-  const birthdays = people
-    .map((p) => ({ p, b: nextBirthday(p) }))
-    .filter((x) => x.b && x.b.inDays <= 30)
-    .sort((a, b) => a.b!.inDays - b.b!.inDays);
+  const moments = upcoming(people);
   const orbitSize = Math.min(w - 40, 420);
   const hour = new Date().getHours();
   const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -40,7 +48,7 @@ export default function Home() {
               {hello}
               {settings.myName ? `, ${settings.myName}` : ''}
             </Text>
-            <Text style={[type.hero, { fontSize: 30 }]}>Close Orbit</Text>
+            <Text style={[type.hero, { fontSize: 30 }]}>Orbit</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={styles.iconBtn}>
             <Text style={{ fontSize: 18 }}>⚙︎</Text>
@@ -83,23 +91,7 @@ export default function Home() {
         )}
         {due.length > 6 && <Text style={[type.dim, { textAlign: 'center', marginTop: 4 }]}>+{due.length - 6} more in your orbit</Text>}
 
-        {birthdays.length > 0 && (
-          <>
-            <Text style={[type.h1, { fontSize: 22, marginTop: 28, marginBottom: 10 }]}>Coming up</Text>
-            {birthdays.map(({ p, b }) => (
-              <Pressable key={p.id} onPress={() => router.push({ pathname: '/person/[id]', params: { id: p.id } })} style={[styles.row, { backgroundColor: colors.card }]}>
-                <Text style={{ fontSize: 26 }}>🎂</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={[type.body, { fontWeight: '800' }]}>
-                    {p.name}
-                    {b!.turning ? ` turns ${b!.turning}` : "'s birthday"}
-                  </Text>
-                  <Text style={type.dim}>{b!.inDays === 0 ? 'Today!' : b!.inDays === 1 ? 'Tomorrow' : `In ${b!.inDays} days`}{p.gifts.length ? ` · Gift idea: ${p.gifts[0]}` : ''}</Text>
-                </View>
-              </Pressable>
-            ))}
-          </>
-        )}
+        {moments.length > 0 && <ComingUp moments={moments} />}
 
         <View style={[styles.sectionHead, { marginTop: 28 }]}>
           <Text style={[type.h1, { fontSize: 22 }]}>Everyone</Text>
@@ -117,7 +109,7 @@ export default function Home() {
                 const h = health(p);
                 return (
                   <Pressable key={p.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/person/[id]', params: { id: p.id } })} style={styles.row}>
-                    <Avatar name={p.name} color={p.color} size={38} />
+                    <Avatar name={p.name} photo={p.photo} color={p.color} size={38} />
                     <Text style={[type.body, { flex: 1, fontWeight: '700' }]} numberOfLines={1}>
                       {p.name}
                     </Text>
@@ -130,6 +122,45 @@ export default function Home() {
         })}
       </View>
     </ScrollView>
+  );
+}
+
+function ComingUp({ moments }: { moments: Moment[] }) {
+  const [all, setAll] = useState(false);
+  const list = all ? moments : moments.slice(0, 5);
+  const open = (id: string) => router.push({ pathname: '/person/[id]', params: { id } });
+  return (
+    <>
+      <Text style={[type.h1, { fontSize: 22, marginTop: 28, marginBottom: 10 }]}>Coming up</Text>
+      {list.map((m) => (
+        <Pressable key={m.key} accessibilityRole="button" onPress={() => open(m.people[0].id)} style={[styles.row, { backgroundColor: colors.card }]}>
+          <Text style={{ fontSize: 26 }}>{m.emoji}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[type.body, { fontWeight: '800' }]} numberOfLines={1}>
+              {m.title}
+            </Text>
+            <Text style={type.dim}>
+              {m.when}
+              {m.hint && m.kind !== 'holiday' ? ` · ${m.hint}` : ''}
+            </Text>
+            {m.kind === 'holiday' && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                {m.people.map((p) => (
+                  <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`Wish ${p.name}`} onPress={() => open(p.id)} style={styles.wish}>
+                    <Text style={{ color: colors.violet, fontWeight: '800', fontSize: 13 }}>{p.name.split(' ')[0]}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+          </View>
+        </Pressable>
+      ))}
+      {moments.length > 5 && (
+        <Pressable onPress={() => setAll(!all)} accessibilityRole="button">
+          <Text style={{ color: colors.violet, fontWeight: '800', textAlign: 'center', marginTop: 4 }}>{all ? 'Show less' : `Show all ${moments.length}`}</Text>
+        </Pressable>
+      )}
+    </>
   );
 }
 
@@ -154,7 +185,7 @@ function DueCard({ p }: { p: Person }) {
   return (
     <Card style={{ marginBottom: 12 }}>
       <Pressable onPress={() => router.push({ pathname: '/person/[id]', params: { id: p.id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Avatar name={p.name} color={p.color} />
+        <Avatar name={p.name} photo={p.photo} color={p.color} />
         <View style={{ flex: 1 }}>
           <Text style={type.h2}>{p.name}</Text>
           <Text style={[type.dim, { fontSize: 14, color: h === 'drifting' ? colors.coral : colors.inkDim }]}>
@@ -198,6 +229,7 @@ function DueCard({ p }: { p: Person }) {
 }
 
 const styles = StyleSheet.create({
+  wish: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.violetSoft },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', ...shadow },
   orbitCard: { marginTop: 18, borderRadius: radius.lg, padding: 16, overflow: 'hidden' },
   legend: { flexDirection: 'row', justifyContent: 'center', gap: 14, marginTop: 6, flexWrap: 'wrap' },

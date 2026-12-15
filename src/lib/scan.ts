@@ -1,8 +1,8 @@
 import { addPerson, getState, updatePerson } from './store';
-import type { Channel, LogEntry, Person, Ring } from './types';
+import type { Channel, EventKind, LifeEvent, LogEntry, Person, Ring } from './types';
 import { RINGS } from './types';
 
-/** One row from the Mac scan (public/orbit-scan.sh). Only dates and counts, never message text. */
+/** One row from the Mac scan (public/orbit-scan.sh). Dates, counts and learned topic words; never message text. */
 export type ScanRow = {
   handle: string;
   name?: string | null;
@@ -18,7 +18,29 @@ export type ScanRow = {
   birthday?: string | null;
   /** Days you were in touch over the past year, newest first: [YYYY-MM-DD, text | call | whatsapp]. */
   days?: [string, string][];
+  /** Learned on the Mac from recent messages (scan v4): what they talk about, and dates they mentioned. */
+  learned?: { topics?: string[]; events?: { kind: EventKind; title: string; date: string }[] } | null;
 };
+
+export const TALKS_ABOUT = 'Talks about: ';
+
+/** Notes and life events to add from what the scan learned. Re-imports replace the topics note
+ * and add only events you don't already have (or removed by hand: those stay gone). */
+function learnedPatch(r: ScanRow, p?: Person): Partial<Person> {
+  const out: Partial<Person> = {};
+  const topics = r.learned?.topics?.filter(Boolean) ?? [];
+  const notes = p?.notes ?? [];
+  if (topics.length) {
+    const line = TALKS_ABOUT + topics.join(', ');
+    if (!notes.includes(line)) out.notes = [...notes.filter((n) => !n.startsWith(TALKS_ABOUT)), line];
+  }
+  const have = new Set([...(p?.events ?? []).map((e) => `${e.kind}|${e.date}`), ...(p?.dismissed ?? [])]);
+  const fresh: LifeEvent[] = (r.learned?.events ?? [])
+    .filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date) && !have.has(`${e.kind}|${e.date}`))
+    .map((e, i) => ({ id: `s-${e.kind}-${e.date}-${i}`, kind: e.kind, title: e.title || 'Something big', date: e.date }));
+  if (fresh.length) out.events = [...(p?.events ?? []), ...fresh];
+  return out;
+}
 
 const CADENCES = [7, 14, 30, 60, 90, 180];
 /** How many new people one import adds: the ones you talk to most, and the ones you've drifted from. */
@@ -110,6 +132,7 @@ export function importScan(rows: ScanRow[]): string {
       const patch: Partial<Person> = {};
       if (add.length) patch.log = [...match.log, ...add].sort((a, b) => b.at.localeCompare(a.at));
       if (!match.birthday && r.birthday) patch.birthday = r.birthday;
+      Object.assign(patch, learnedPatch(r, match));
       // Keep rings and reminders you set yourself; refresh the ones a scan picked.
       if (ring !== undefined && (match.fromScan || match.everyDays === undefined)) Object.assign(patch, settingsFrom(r, ring));
       if (Object.keys(patch).length) {
@@ -131,6 +154,7 @@ export function importScan(rows: ScanRow[]): string {
       birthday: r.birthday ?? undefined,
       preferred: fav ?? (r.lastCall ? 'call' : isEmail ? 'email' : 'text'),
       log,
+      ...learnedPatch(r),
     });
     if (drifting.includes(r)) addedDrifting++;
     else added++;
