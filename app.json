@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Close Orbit",
+    "name": "Orbit",
     "slug": "close-orbit",
     "scheme": "closeorbit",
     "version": "1.0.0",
@@ -11,7 +11,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "app.closeorbit",
       "infoPlist": {
-        "NSContactsUsageDescription": "Close Orbit lets you pick the people you want to stay close to. Contacts stay on your device.",
+        "NSContactsUsageDescription": "Orbit lets you pick the people you want to stay close to. Contacts stay on your device.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -30,8 +30,8 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "Close Orbit",
-      "shortName": "Close Orbit",
+      "name": "Orbit",
+      "shortName": "Orbit",
       "description": "Stay close to the people who matter. A calm, private way to keep in touch with family and close friends.",
       "themeColor": "#231F5C",
       "backgroundColor": "#F6F4FF"
@@ -42,7 +42,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Close Orbit lets you pick the people you want to stay close to. Contacts stay on your device."
+          "contactsPermission": "Orbit lets you pick the people you want to stay close to. Contacts stay on your device."
         }
       ],
       "expo-notifications"

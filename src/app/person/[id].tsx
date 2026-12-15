@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Field } from '../../components/Field';
@@ -48,7 +48,7 @@ export default function PersonScreen() {
           <Moments p={p} />
         </Section>
         <ListEditor title="Things to remember" hint="Their new job, a trip, the dog's name. These shape your drafts." items={p.notes} placeholder="e.g. Started a new job" onChange={(notes) => updatePerson(p.id, { notes })} />
-        <ListEditor title="Gift ideas" hint="Jot ideas the moment you hear them." items={p.gifts} placeholder="e.g. That ramen cookbook" onChange={(gifts) => updatePerson(p.id, { gifts })} starters={[...giftIdeas(p), ...GIFT_STARTERS].slice(0, 5)} />
+        <ListEditor title="Gift ideas" hint="Jot ideas the moment you hear them." items={p.gifts} placeholder="e.g. That ramen cookbook" onChange={(gifts) => updatePerson(p.id, { gifts })} starters={[...giftIdeas(p), ...GIFT_STARTERS]} shoppable={giftIdeas(p)} />
         <Section title="Details">
           <Details p={p} />
         </Section>
@@ -243,7 +243,17 @@ function Moments({ p }: { p: Person }) {
   );
 }
 
-function ListEditor({ title, hint, items, placeholder, onChange, starters }: { title: string; hint: string; items: string[]; placeholder: string; onChange: (v: string[]) => void; starters?: string[] }) {
+const shopUrl = (q: string) => `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(q.split(/ or |, /)[0].replace(/^(a|an|some|nice)\s+/i, ''))}`;
+
+function ShopLink({ q }: { q: string }) {
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={`Shop for ${q}`} hitSlop={8} onPress={() => Linking.openURL(shopUrl(q))}>
+      <Text style={{ color: colors.violet, fontWeight: '800', fontSize: 13 }}>Shop ↗</Text>
+    </Pressable>
+  );
+}
+
+function ListEditor({ title, hint, items, placeholder, onChange, starters, shoppable }: { title: string; hint: string; items: string[]; placeholder: string; onChange: (v: string[]) => void; starters?: string[]; shoppable?: string[] }) {
   const [v, setV] = useState('');
   const add = (s: string) => {
     const t = s.trim();
@@ -257,6 +267,7 @@ function ListEditor({ title, hint, items, placeholder, onChange, starters }: { t
       {items.map((it) => (
         <View key={it} style={styles.item}>
           <Text style={[type.body, { flex: 1 }]}>{it}</Text>
+          {shoppable && <ShopLink q={it} />}
           <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${it}`} hitSlop={10} onPress={() => onChange(items.filter((x) => x !== it))}>
             <Text style={{ color: colors.inkFaint, fontSize: 18 }}>✕</Text>
           </Pressable>
@@ -266,16 +277,24 @@ function ListEditor({ title, hint, items, placeholder, onChange, starters }: { t
         <TextInput value={v} onChangeText={setV} placeholder={placeholder} placeholderTextColor={colors.inkFaint} onSubmitEditing={() => add(v)} returnKeyType="done" accessibilityLabel={`Add to ${title}`} style={[styles.input, { flex: 1, minWidth: 0 }]} />
         <Button small label="Add" onPress={() => add(v)} disabled={!v.trim()} />
       </View>
-      {starters && items.length === 0 && (
-        <View style={{ gap: 6 }}>
-          <Text style={type.label}>Stuck? Try one</Text>
-          {starters.map((s) => (
-            <Pressable key={s} onPress={() => add(s)} accessibilityRole="button">
-              <Text style={{ color: colors.violet, fontWeight: '700' }}>＋ {s}</Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
+      {(() => {
+        // Gift ideas from what you know stay visible; generic starters only while the list is empty.
+        const ideas = (starters ?? []).filter((x) => !items.includes(x) && (items.length === 0 || shoppable?.includes(x))).slice(0, 5);
+        if (!ideas.length) return null;
+        return (
+          <View style={{ gap: 8 }}>
+            <Text style={type.label}>{shoppable?.some((x) => ideas.includes(x)) ? 'Ideas from what you know' : 'Stuck? Try one'}</Text>
+            {ideas.map((x) => (
+              <View key={x} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Pressable style={{ flex: 1 }} onPress={() => add(x)} accessibilityRole="button">
+                  <Text style={{ color: colors.violet, fontWeight: '700' }}>＋ {x}</Text>
+                </Pressable>
+                {shoppable?.includes(x) && <ShopLink q={x} />}
+              </View>
+            ))}
+          </View>
+        );
+      })()}
     </Section>
   );
 }

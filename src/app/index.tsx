@@ -48,7 +48,7 @@ export default function Home() {
               {hello}
               {settings.myName ? `, ${settings.myName}` : ''}
             </Text>
-            <Text style={[type.hero, { fontSize: 30 }]}>Close Orbit</Text>
+            <Text style={[type.hero, { fontSize: 30 }]}>Orbit</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={styles.iconBtn}>
             <Text style={{ fontSize: 18 }}>⚙︎</Text>

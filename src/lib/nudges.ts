@@ -22,7 +22,7 @@ export async function scheduleDailyNudge(hour: number): Promise<boolean> {
       ? `${names.join(' and ')}${due.length > 2 ? ` and ${due.length - 2} more` : ''} would love to hear from you. A message is ready.`
       : 'Who would you like to surprise today? Your orbit is waiting.';
     await Notifications.scheduleNotificationAsync({
-      content: { title: 'Close Orbit', body },
+      content: { title: 'Orbit', body },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute: 0 },
     });
     for (const n of momentNotes(hour)) {

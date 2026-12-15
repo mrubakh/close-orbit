@@ -38,7 +38,7 @@ export default function Settings() {
     }
     const ok = await scheduleDailyNudge(hour);
     updateSettings({ nudgesOn: ok, nudgeHour: hour });
-    if (!ok) setMsg(Platform.OS === 'web' ? 'Daily nudges work in the phone app. On the web, just open Close Orbit when you have a minute.' : 'Notifications are off for Close Orbit. You can turn them on in your phone settings.');
+    if (!ok) setMsg(Platform.OS === 'web' ? 'Daily nudges work in the phone app. On the web, just open Orbit when you have a minute.' : 'Notifications are off for Orbit. You can turn them on in your phone settings.');
   };
 
   return (
@@ -81,7 +81,7 @@ export default function Settings() {
               label="Match with my contacts"
               onPress={async () => {
                 const r = await matchContacts().catch(() => null);
-                setMatchMsg(r === 'denied' ? 'Contacts access is off for Close Orbit. You can turn it on in your phone settings.' : r ? `Matched ${r.matched} people: ${r.photos} new photos, ${r.birthdays} new birthdays.` : 'Could not read your contacts.');
+                setMatchMsg(r === 'denied' ? 'Contacts access is off for Orbit. You can turn it on in your phone settings.' : r ? `Matched ${r.matched} people: ${r.photos} new photos, ${r.birthdays} new birthdays.` : 'Could not read your contacts.');
               }}
             />
             {!!matchMsg && <Text style={{ color: colors.mint, fontWeight: '700' }}>{matchMsg}</Text>}
